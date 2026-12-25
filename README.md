@@ -66,21 +66,21 @@ docker compose logs -f web redis
 
 | Method | Path | 說明 |
 | --- | --- | --- |
-| GET | `/web/hello` | 以 Redis 原子遞增將 key `hello` 的整數計數加一 |
-| GET | `/web/redis/set/{value}` | 將 `value` 寫入固定 key `data` |
+| POST | `/web/hello` | 以 Redis 原子遞增將 key `hello` 的整數計數加一 |
+| PUT | `/web/redis/set/{value}` | 將 `value` 寫入固定 key `data` |
 | GET | `/web/redis/get` | 讀取固定 key `data`；不存在時回傳 404 |
-| GET | `/web/redis/set/{key}/{value}` | 寫入指定 key/value |
+| PUT | `/web/redis/set/{key}/{value}` | 寫入指定 key/value |
 | GET | `/web/redis/get/{key}` | 讀取指定 key；不存在時回傳 404 |
 
 ```bash
-curl http://localhost:8080/web/hello
-curl http://localhost:8080/web/redis/set/world
+curl -X POST http://localhost:8080/web/hello
+curl -X PUT http://localhost:8080/web/redis/set/world
 curl http://localhost:8080/web/redis/get
-curl http://localhost:8080/web/redis/set/mykey/myvalue
+curl -X PUT http://localhost:8080/web/redis/set/mykey/myvalue
 curl http://localhost:8080/web/redis/get/mykey
 ```
 
-這些 GET 路由會修改資料，只是 Demo 設計，不建議直接套用為正式 API。
+寫入端點改用 PUT，計數改用 POST。舊版 GET 寫入請求會收到 405。自訂 key 會加上 `named:` 前綴，避免覆蓋固定的 `data` 或計數器 `hello`。既有自訂資料需先備份並另行遷移，程式不會自動改寫舊 key。
 
 ## 測試
 

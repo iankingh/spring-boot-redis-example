@@ -3,6 +3,8 @@ package com.ian.springbootredis;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -15,14 +17,14 @@ public class HelloController {
         this.redisTemplate = redisTemplate;
     }
 
-    @GetMapping("/hello")
+    @PostMapping("/hello")
     public String hello() {
         Long count = redisTemplate.opsForValue().increment("hello");
         return "Hello World! I have been seen : " + count + " times";
     }
 
-    // Set the fixed "data" key: GET /redis/set/{value}
-    @GetMapping("/redis/set/{value}")
+    // Set the fixed "data" key: PUT /redis/set/{value}
+    @PutMapping("/redis/set/{value}")
     public String setRedis(@PathVariable String value) {
         redisTemplate.opsForValue().set("data", value);
         return "set OK !";
@@ -38,17 +40,17 @@ public class HelloController {
         return ResponseEntity.ok(val);
     }
 
-    // Set any key: GET /redis/set/{key}/{value}
-    @GetMapping("/redis/set/{key}/{value}")
+    // Set any key: PUT /redis/set/{key}/{value}
+    @PutMapping("/redis/set/{key}/{value}")
     public String setRedisKeyValue(@PathVariable String key, @PathVariable String value) {
-        redisTemplate.opsForValue().set(key, value);
+        redisTemplate.opsForValue().set("named:" + key, value);
         return "set OK !";
     }
 
     // Get any key: GET /redis/get/{key}
     @GetMapping("/redis/get/{key}")
     public ResponseEntity<String> getRedisKey(@PathVariable String key) {
-        String val = redisTemplate.opsForValue().get(key);
+        String val = redisTemplate.opsForValue().get("named:" + key);
         if (val == null) {
             return ResponseEntity.notFound().build();
         }
