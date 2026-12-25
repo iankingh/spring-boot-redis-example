@@ -69,7 +69,7 @@ class RedisEndpointIT {
     @AfterEach
     void removeOnlyOwnedKeys() {
         if (ownsFixedKeys) {
-            redis.delete(List.of("hello", "data", key));
+            redis.delete(List.of("hello", "data", "named:" + key));
         }
     }
 
@@ -83,7 +83,7 @@ class RedisEndpointIT {
             for (int i = 0; i < requests; i++) {
                 responses.add(executor.submit(() -> {
                     assertTrue(start.await(5, TimeUnit.SECONDS));
-                    HttpResponse<String> response = get("/hello");
+                    HttpResponse<String> response = request("POST", "/hello");
                     assertEquals(200, response.statusCode());
                     return response.body();
                 }));
@@ -109,22 +109,26 @@ class RedisEndpointIT {
     void fixedAndNamedKeysRoundTripAndMissingKeysReturn404() throws Exception {
         assertEquals(404, get("/redis/get").statusCode());
         assertEquals(404, get("/redis/get/" + key).statusCode());
-        HttpResponse<String> fixed = get("/redis/set/world");
+        HttpResponse<String> fixed = request("PUT", "/redis/set/world");
         assertEquals(200, fixed.statusCode());
         assertEquals("set OK !", fixed.body());
         HttpResponse<String> fixedRead = get("/redis/get");
         assertEquals(200, fixedRead.statusCode());
         assertEquals("world", fixedRead.body());
         assertEquals("world", redis.opsForValue().get("data"));
-        assertEquals(200, get("/redis/set/" + key + "/value").statusCode());
+        assertEquals(200, request("PUT", "/redis/set/" + key + "/value").statusCode());
         HttpResponse<String> namedRead = get("/redis/get/" + key);
         assertEquals(200, namedRead.statusCode());
         assertEquals("value", namedRead.body());
-        assertEquals("value", redis.opsForValue().get(key));
+        assertEquals("value", redis.opsForValue().get("named:" + key));
     }
 
     private HttpResponse<String> get(String path) throws Exception {
+        return request("GET", path);
+    }
+
+    private HttpResponse<String> request(String method, String path) throws Exception {
         return client.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
-                .timeout(Duration.ofSeconds(10)).GET().build(), HttpResponse.BodyHandlers.ofString());
+                .timeout(Duration.ofSeconds(10)).method(method, HttpRequest.BodyPublishers.noBody()).build(), HttpResponse.BodyHandlers.ofString());
     }
 }

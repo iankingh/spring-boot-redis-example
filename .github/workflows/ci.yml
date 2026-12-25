@@ -44,9 +44,9 @@ jobs:
           docker compose up --build -d
       - name: Verify the deployed WAR context and Redis access
         run: |
-          curl --fail --connect-timeout 2 --max-time 5 --retry 30 --retry-delay 2 --retry-all-errors \
+          curl --fail -X POST --connect-timeout 2 --max-time 5 --retry 30 --retry-delay 2 --retry-all-errors \
             http://127.0.0.1:8080/web/hello | grep -F 'Hello World! I have been seen :'
-          curl --fail http://127.0.0.1:8080/web/redis/set/world | grep -Fx 'set OK !'
+          curl --fail -X PUT http://127.0.0.1:8080/web/redis/set/world | grep -Fx 'set OK !'
           curl --fail http://127.0.0.1:8080/web/redis/get | grep -Fx 'world'
           status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
             "http://127.0.0.1:8080/web/redis/get/missing-${GITHUB_RUN_ID}")"
